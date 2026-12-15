@@ -1,0 +1,51 @@
+-- ============================================================================
+-- KCSE University Progression Exploratory Analysis (N = 6,000 Students)
+-- ============================================================================
+
+-- Q1: University admission & graduation rates across KCSE grades
+SELECT 
+    kcse_mean_grade,
+    COUNT(*) AS total_students,
+    ROUND(AVG(subject_performance), 2) AS avg_subject_score,
+    ROUND(100.0 * SUM(CASE WHEN university_admission = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS admission_rate_pct,
+    ROUND(100.0 * SUM(CASE WHEN graduation_outcome = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS graduation_rate_pct
+FROM kcse_progression
+GROUP BY kcse_mean_grade
+ORDER BY avg_subject_score DESC;
+
+-- Q2: Impact of socioeconomic status and region on university admission & STEM enrollment
+SELECT 
+    socioeconomic_status,
+    geographic_region,
+    COUNT(*) AS total_students,
+    ROUND(100.0 * SUM(CASE WHEN university_admission = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS admission_rate_pct,
+    ROUND(100.0 * SUM(CASE WHEN program_type = 'STEM' THEN 1 ELSE 0 END) / COUNT(*), 2) AS stem_enrollment_pct,
+    ROUND(100.0 * SUM(CASE WHEN graduation_outcome = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS graduation_rate_pct
+FROM kcse_progression
+GROUP BY socioeconomic_status, geographic_region
+ORDER BY socioeconomic_status, admission_rate_pct DESC;
+
+-- Q3: University enrollment volume, graduation rate & average completion time
+SELECT 
+    university,
+    COUNT(*) AS admitted_students,
+    ROUND(100.0 * SUM(CASE WHEN graduation_outcome = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS graduation_rate_pct,
+    ROUND(AVG(time_to_graduation), 2) AS avg_years_to_graduate,
+    MIN(time_to_graduation) AS fastest_years,
+    MAX(time_to_graduation) AS longest_years
+FROM kcse_progression
+WHERE university_admission = 'yes'
+GROUP BY university
+ORDER BY admitted_students DESC;
+
+-- Q4: School type & gender progression ranked by admission rate
+SELECT 
+    school_type,
+    gender,
+    COUNT(*) AS total_students,
+    ROUND(100.0 * SUM(CASE WHEN university_admission = 'yes' THEN 1 ELSE 0 END) / COUNT(*), 2) AS admission_rate_pct,
+    ROUND(100.0 * SUM(CASE WHEN program_type = 'STEM' THEN 1 ELSE 0 END) / COUNT(*), 2) AS stem_share_pct,
+    RANK() OVER (ORDER BY 100.0 * SUM(CASE WHEN university_admission = 'yes' THEN 1 ELSE 0 END) / COUNT(*) DESC) AS admission_rank
+FROM kcse_progression
+GROUP BY school_type, gender
+ORDER BY admission_rank;
